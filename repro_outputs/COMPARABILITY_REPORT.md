@@ -1,0 +1,62 @@
+# Comparability report（可比性报告）
+
+目标：`gram_workbuddy.md` v2 的主验收 = MSR-VTT 测试 1,000 条、T-VAS 零样本检索：
+- T2V R@1 = 54.8，R@10 = 82.9（论文 Table 1 p.8 / Table 8 p.21）
+- V2T R@1 = 52.9，R@10 = 82.9（论文 Table 1 p.8 / Table 9 p.21）
+- 判定：`|ΔR@1| <= 0.5` 个百分点（R@10 同容差记录为辅助）；未匹配不得写“指标复现成功”。
+
+## A. 当前状态
+
+| 项目 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| 本地合成数据数学自测（判定 C） | PASSED | 73 checks，见 `local_test_local.log`；仅验证公式/边界/梯度/协议实现，不是论文指标 |
+| 官方冒烟（16 条，判定 A） | NOT RUN | 需 Colab + 官方环境 + checkpoint + 数据 |
+| 官方全量（1,000 条，判定 B） | NOT EVALUATED | `metric_matched = false`（尚未评估） |
+| 图 3（7 变体 Pearson ρ） | NOT STARTED | 单模型不可算 ρ；需 7 个变体特征（来源见 §C 待确认项） |
+| 图 6（定性示意） | NOT GENERATED | 论文示例素材未公开，仅支持自选 4 段素材示意 |
+
+## B. 锁定协议（不得中途更改；更改必须登记 SC-00x）
+
+| 项目 | 值 | 来源 |
+| :--- | :--- | :--- |
+| 官方 commit | `285f44efb1f00090e23ce86284a8b7fb4ff8a008` | 官方仓库 `main`（2024-12-19） |
+| 测试标注 | `descs_ret_test.json`，1,000 条，SHA256 `8326bea2dd95ae8426e32de572d1afc337effb7d4a1bd82255225f867201b276` | 官方仓库 `datasets/annotations/msrvtt/` |
+| 测试配置 | `ret%tvas`、8 帧、单音频、batch 64、`crop_flip`、`video_rawvideo` | `retrieval-msrvtt.json` val 项 |
+| 模型配置 | `contra_dim=512`、`evaclip01_giant`、`beats`、224、64-mel、1024、`itm_rerank_num=50`、`ret_bidirection_evaluation=false` | `default_model_cfg.json`、`default_run_cfg.json` |
+| 体积计算（评测） | `sqrt(abs(det))`，det 在 float32 | 官方 `utils/volume.py`；本仓库 `volume_official` |
+| 评分排序 | 体积升序（越小越好）；点积/ITM 降序 | 官方 `evaluation_mm.py`：`compute_metric_ret_area` / `compute_metric_ret` |
+| R@K 分母 | forward = 文本条数；backward = 候选数，多描述取 `min(rank)` | 同上 |
+| 主检查点 | Model Zoo `GRAM_pretrained_5modalities`（README 命名；对应测试列 TVAS、R@1 54.8） | README Model Zoo；命名疑似错位，按模态与 R@1 核对 |
+
+## C. 已知偏差 / 限制 / 未公开事项
+
+1. **ITM 评分变体未定**：官方同时输出 `volume_T2D / volume_D2T`（无重排）与 `volume_ITM_T2D / volume_ITM_D2T`（top-50 重排）。论文 54.8 / 52.9 对应哪一套需从 checkpoint 的 `log/` 或全量复跑日志确认，确认后固定写入本报告。
+2. **图 3 横轴 rescale**：论文称 “rescale for visualization purposes”，公式未公开；离线复核使用原始 `1 − Vol`，只对 ρ（论文 0.923），不对横轴刻度。
+3. **图 3 需 7 个变体**：LanguageBind（zs/ft）、VAST（zs/ft）、GRAM（zs/ft）、VALOR（ft）。非 GRAM 变体的权重来源/评测口径未最终确认（见 §D），缺失时只给部分散点，不宣称复现 ρ。
+4. **图 6 示例素材未公开**：`assets/` 无示例视频/音频；只能自选 4 段素材画“定性示意（NOT paper Figure 6）”。
+5. **官方 README 快速推理示例不可运行**：引用的 `utils/utils_for_fast_inference.py` 与 `assets/videos|audios` 不存在；实际入口 `run.py --mode testing`。
+6. **论文自身小差异**：Table 1 的 T-VA T2V R@1 = 54.2，Table 4 的 T-VA 行为 54.1；引用以所对标表格为准。
+7. **Model Zoo 命名疑似错位**：README `GRAM_pretrained_5modalities` 测试列写 `TVAS`、54.8；`GRAM_pretrained_4modalities` 写 `TVASD`、55.3。按论文 Table 4，54.8 ↔ T-V-A-S（4 个模态），55.3 ↔ 再加 depth（5 个模态）。选型按模态字符串 + 配置 + R@1，不按文件夹名。
+8. **数值保护差异**：见 `SCIENTIFIC_CHANGELOG.md` SC-001（自写损失 clamp vs 官方 abs；评测默认用官方 abs 路径）。
+9. **本地自测容差修订**：见 SC-004（float32 在 θ=1e-3 的量化误差 2.34e-5）。
+10. **配置路径替换**：见 SC-002（仅 6 个路径字段，SHA256 记录在 `configs/gram/README.md`）。
+11. **冒烟子集仅冒烟**：见 SC-003。
+
+## D. 本次从官方源码（固定 commit）核实的事实（供代码/笔记本使用，待同步回文档）
+
+以下均来自官方仓库固定 commit 的直接阅读，非猜测；`gram_workbuddy.md` §3.0/§4.1 仍写作“待核实”，建议确认后同步更新：
+
+1. **字幕模态 S 来源**（`data/IndexAnno.py`）：读取 `anno['desc']` 作为 caption（字符串），`anno['subtitle']` 作为 `raw_subtitles`。
+   官方 `datasets/annotations/msrvtt/descs_ret_test.json`（commit 固定）实测：1,000 条；键为 `video_id / desc / subtitle`；`desc` 全为字符串（每视频 1 条）；`subtitle` 1,000 条均存在，其中 762 条非空、238 条为空串 `""`；`video_id` 均 9 字符（如 `video9770`），无前缀冲突；SHA256 `8326bea2…`。
+2. **视频读取/采样**（`data/vision_mapper.py`，`video_rawvideo`）：`cv2.VideoCapture`；要求 `total_frames >= vision_sample_num`（测试 8）；将帧号 `0..N-1` 用 `np.array_split` 分成 8 段，**测试取每段中间帧** `i[(len(i)+1)//2 - 1]`（确定性索引；读取失败时才用剩余帧随机补齐）；BGR→RGB；`/255`；eval transforms = `Resize(224)` → `CenterCrop(224)` → `Normalize(CLIP mean/std)`；`depth_pixels=None`（除非路径含 `MSRVTT_TODO`/`vast_TODO`）。
+3. **音频预处理**（`data/audio_mapper.py`，`beats`）：按 `<audio>/<id>` → `<id>.wav` → `<id>.mp3` 查找；`librosa.load(sr=None)` 单声道读取，若 sr≠16000 用 torchaudio 重采样到 16k；`waveform*2**15`；Kaldi `fbank(num_mel_bins=64, sample_frequency=16000, frame_length=25, frame_shift=10)`；`(fbank - 15.41663)/(6.55582*2)`；零填充到 1024 整数倍；eval 取各段中间片（`audio_sample_num=1` → 1 片），返回形状 `[1, 1024, 64]`。
+4. **`msrvtt_ret` 过滤条件**（`data/IndexAnno.py`）：`__init__` 只保留 `<audio_dir>/<video_id>.mp3` 存在的标注（不是 wav！）；缺 mp3 会导致样本被静默丢弃。
+5. **测试时缺失样本的静默回退**（`data/IndexAnno.py`）：vision 读取为 `None` 时，训练与**测试**都会随机重采样另一条样本（代码注释写 “raise error when testing”，实际不是）；因此 run 前必须自检 1,000 个 `<id>.mp4` 与 `<id>.mp3` 是否齐全（notebook §4 已做）。
+6. **评测指标函数**（`evaluation/evaluation_mm.py`）：`compute_metric_ret_area` 体积升序 / `compute_metric_ret` 分数降序；forward 分母 `len(ids_txt)`，backward 分母 `len(ids)` 且多描述 `min(rank)`；R@K 为百分数保留 1 位小数；`val_log` 键包含 `ret_area_forward`（`volume_T2D_*`）、`ret_area_back`（`volume_D2T_*`）、`ret_itm_area`（`volume_ITM_*`）等。
+7. **Model Zoo 链接**（README @ commit）：`GRAM_pretrained_5modalities` → Drive 文件夹 `1T6IFymtJ8mKeO_amz9Kz1OFgHZEK6huz`；`GRAM_finetuned_MSRVTT` → `1CEpdfL2xAm15FlYbmNd4r5c8fqTKDy16`；其余见 README。
+
+## E. 本地验证（非论文指标）
+
+- `python scripts/test_local.py`：73 checks 全通过（见 `repro_outputs/local_test_local.log`）。
+- `python scripts/extract_feats.py --selftest`：dummy 模型 hook 测试通过（12 样本、4 个特征键、分片合并、dim_ok/norm_ok=True；见 `extract_feats_selftest.log`）。
+- `scripts/eval_offline.py` 用合成 7 变体特征跑通（仅验证脚本链路：metrics.csv / fig3_points.csv / fig3_scatter.png / fig6_sketch.png / LOG.md 均生成；**合成数据，非论文指标**）。

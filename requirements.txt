@@ -1,0 +1,38 @@
+# GRAM official-environment pins
+# Source: official repo preinstall.sh @ 285f44efb1f00090e23ce86284a8b7fb4ff8a008
+# Author environment: Python 3.9 / CUDA 11.7 / torch 2.0.1
+# See configs/gram/README.md and repro_outputs/ENV.md.
+#
+# NOTE: these pins are for the official Colab/conda environment (Python 3.9).
+# The local WorkBuddy environment uses Python 3.13 with a CPU torch only to run
+# the synthetic self-tests; do NOT expect these exact versions to install on
+# Python 3.13, and do NOT pip-overwrite Colab system packages in place
+# (use a separate conda/venv environment and archive `pip freeze`).
+
+# --- explicitly pinned by official preinstall.sh ---
+torch==2.0.1
+torchvision==0.15.2
+torchaudio==2.0.2
+numpy==1.26.4
+transformers==4.31.0
+
+# --- official preinstall.sh packages, pinned for locking ---
+decord==0.6.0
+h5py==3.11.0
+ffmpeg-python==0.2.0
+yacs==0.1.8
+toolz==0.12.1
+ipdb==0.13.13
+einops==0.8.0
+easydict==1.13
+webdataset==0.2.86
+SentencePiece==0.2.0
+tqdm==4.67.1
+opencv-python==4.10.0.84
+audioread==3.0.1
+librosa==0.10.2.post1
+wandb==0.18.7
+
+# --- offline CPU evaluation helpers (not in official preinstall.sh) ---
+matplotlib==3.9.2
+scipy==1.13.1

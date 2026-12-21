@@ -1,0 +1,58 @@
+{
+  "updated": "2026-12-21",
+  "plan": "gram_workbuddy.md (v2)",
+  "official_repo": "https://github.com/Giordano-Cicchetti/GRAM",
+  "official_commit": "285f44efb1f00090e23ce86284a8b7fb4ff8a008",
+  "stage": "scaffold_generated",
+  "runnable": {
+    "status": "not_run",
+    "reason": "official run.py / checkpoint / MSR-VTT videos+audios are not available in this local scaffold environment",
+    "evidence": null
+  },
+  "metric_matched": false,
+  "metric_matched_status": "not_evaluated",
+  "target": {
+    "dataset": "MSR-VTT test (1000 samples)",
+    "protocol": "zero-shot T-V-A-S (task ret%tvas)",
+    "t2v_r1": 54.8,
+    "t2v_r10": 82.9,
+    "v2t_r1": 52.9,
+    "v2t_r10": 82.9,
+    "tolerance_pp_r1": 0.5,
+    "criterion": "|delta R@1| <= 0.5 pp for both T2V and V2T (R@10 recorded as auxiliary)"
+  },
+  "local_selftest": {
+    "status": "passed",
+    "checks": 73,
+    "log": "repro_outputs/local_test_local.log",
+    "note": "synthetic data only; NOT a paper metric"
+  },
+  "extract_feats_selftest": {
+    "status": "passed",
+    "log": "repro_outputs/extract_feats_selftest.log",
+    "note": "dummy model hook-only test; real official feature dump not executed"
+  },
+  "eval_offline_synthetic_smoke": {
+    "status": "passed",
+    "note": "synthetic 7-variant temp features verified output files; not retained as evidence; no paper meaning"
+  },
+  "fig3_status": {
+    "status": "not_started",
+    "reason": "needs 7 model variant features on the same 1000 test samples; external variant weights unconfirmed; single model cannot yield rho",
+    "target_pearson_rho": 0.923
+  },
+  "fig6_status": {
+    "status": "not_generated",
+    "reason": "paper example clips are not public; only a qualitative self-chosen sketch is possible"
+  },
+  "pending": [
+    "prepare MSR-VTT test videos (<id>.mp4) and audios (<id>.mp3) under /content/data/msrvtt",
+    "download official GRAM_pretrained_5modalities checkpoint to Colab temp disk",
+    "verify Colab environment vs requirements.txt (Python 3.9 / torch 2.0.1); archive colab pip freeze",
+    "run official smoke (16 samples) and full eval (1000 samples) via notebooks/colab_extract.ipynb",
+    "confirm which official score variant (volume_* vs volume_ITM_*) matches 54.8/52.9 and freeze it",
+    "run extract_feats.py on official model; verify dim_ok/norm_ok and 1000 samples",
+    "fig3: acquire 7 variant features (LB/VAST/GRAM zs+ft + VALOR ft); record missing variants without fabrication",
+    "init git repo / commit / push only after user confirmation"
+  ]
+}

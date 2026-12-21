@@ -1,0 +1,4 @@
+[extract_feats] flushed shard shard_00000.pt (8 samples, keys=['feat_a', 'feat_s', 'feat_t', 'feat_v'])
+[extract_feats] flushed shard shard_00001.pt (4 samples, keys=['feat_a', 'feat_s', 'feat_t', 'feat_v'])
+[extract_feats] wrote C:\Users\ZIHAON~1\AppData\Local\Temp\gram_dump_selftest_bpk8906h\out\features.pt | samples=12 | keys=['feat_a', 'feat_s', 'feat_t', 'feat_v'] | dims={'feat_a': 512, 'feat_s': 512, 'feat_t': 512, 'feat_v': 512} | dim_ok=True | norm_ok=True | sha256=98f057d8347311fae7672b2c495f7523f977ced3c567afe595d282cf21af4c10
+[extract_feats] hook selftest PASSED (12 samples, 4 keys, shards merged)

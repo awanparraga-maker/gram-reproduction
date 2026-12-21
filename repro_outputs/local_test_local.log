@@ -1,0 +1,85 @@
+GRAM local self-tests | torch=2.16.0+cpu | python=3.13.14
+[1] k=2 degenerates to sin(theta)
+  [PASS] theta=0.01: Vol=0.01000070, sin(theta)=0.00999983, err=8.71e-07
+  [PASS] theta=0.05: Vol=0.04997899, sin(theta)=0.04997917, err=1.79e-07
+  [PASS] theta=0.1: Vol=0.09983329, sin(theta)=0.09983342, err=1.22e-07
+  [PASS] theta=0.7854: Vol=0.70710683, sin(theta)=0.70710678, err=4.75e-08
+  [PASS] theta=1: Vol=0.84147102, sin(theta)=0.84147098, err=3.16e-08
+  [PASS] theta=1.571: Vol=1.00000000, sin(theta)=1.00000000, err=0.00e+00
+  [PASS] boundary theta=1e-3: Vol=0.00097656, sin(theta)=0.00100000, err=2.34e-05 (<5e-5)
+  [PASS] random pair: Vol=0.98235363, sqrt(1-cos^2)=0.98235360
+  [PASS] random pair: Vol=0.95817101, sqrt(1-cos^2)=0.95817095
+  [PASS] random pair: Vol=0.99151134, sqrt(1-cos^2)=0.99151128
+  [PASS] random pair: Vol=0.99733764, sqrt(1-cos^2)=0.99733755
+  [PASS] random pair: Vol=0.98662835, sqrt(1-cos^2)=0.98662835
+    max |Vol - sin(theta)| on [1e-2, pi/2] = 8.71e-07
+[2] collinear / duplicate / opposite vectors
+  [PASS] duplicate u,u: Vol=1.000e-06 in [0, 2.0e-06] (clamp floor 1.0e-06)
+  [PASS] opposite u,-u: Vol=1.000e-06 in [0, 2.0e-06] (clamp floor 1.0e-06)
+  [PASS] theta=1e-3: Vol=0.00097656 (>= floor 1.0e-06; err<5e-5)
+  [PASS] theta=1e-3 volume is above the clamp floor
+[3] backward pass has no NaN / Inf gradients
+  [PASS] general (k=3, n=24): finite volume (8.924e-01) and finite gradients
+  [PASS] general: gradients are non-zero somewhere
+  [PASS] near-collinear theta=1e-4: finite volume (1.000e-06) and finite gradients
+  [PASS] near-collinear: gradient magnitude is large but finite
+  [PASS] duplicate vectors (clamped region): finite volume (1.000e-06) and finite gradients
+[4] boundaries and invariants
+  [PASS] k=5 > n=3 (clamp): Vol=1.000e-06 near 0
+  [PASS] k=5 > n=3 (official): Vol=3.944e-08 near 0
+  [PASS] k=5 > n=3 (clamp): Vol=1.000e-06 near 0
+  [PASS] k=5 > n=3 (official): Vol=2.612e-08 near 0
+  [PASS] k=5 > n=3 (clamp): Vol=1.000e-06 near 0
+  [PASS] k=5 > n=3 (official): Vol=2.022e-09 near 0
+  [PASS] permutation invariance: |Vol - Vol_perm|=0.00e+00 < 1e-5
+  [PASS] unit vectors: Vol=0.841782 in [0, 1]
+  [PASS] unit vectors: Vol=0.858839 in [0, 1]
+  [PASS] unit vectors: Vol=0.806693 in [0, 1]
+  [PASS] unit vectors: Vol=0.881293 in [0, 1]
+  [PASS] unit vectors: Vol=0.918354 in [0, 1]
+  [PASS] unit vectors: Vol=0.918162 in [0, 1]
+  [PASS] unit vectors: Vol=0.846871 in [0, 1]
+  [PASS] unit vectors: Vol=0.837601 in [0, 1]
+  [PASS] unit vectors: Vol=0.918187 in [0, 1]
+  [PASS] unit vectors: Vol=0.853703 in [0, 1]
+    random 5-vector unit set volume range: [0.806693, 0.918354]
+  [PASS] all-identical vectors: Vol=1.000e-06 ~ 0
+[5] loss structure (tau / label smoothing / targets / lambda / L_DAM)
+  [PASS] constants: TAU_INIT=0.07, LABEL_SMOOTHING=0.1, DAM_LAMBDA=0.1
+  [PASS] tau is a learnable nn.Parameter (requires_grad=True)
+  [PASS] tau initial value is 0.07
+  [PASS] default_targets(4) == [0,1,2,3]
+  [PASS] default_targets(3, rank=2) == [6,7,8] (global batch)
+  [PASS] symmetric volume matrix: L_D2A == L_A2D
+  [PASS] average loss = 1/2 (L_D2A + L_A2D)
+  [PASS] module L_D2A == manual CE(-V/tau, targets, label_smoothing=0.1)
+  [PASS] module L_A2D == manual CE(-V^T/tau, targets, label_smoothing=0.1)
+  [PASS] label_smoothing=0.1 is actually active (differs from 0.0)
+  [PASS] tau receives a finite gradient through the loss
+  [PASS] L_DAM interface == BCE-with-logits and is differentiable
+  [PASS] L_DAM hard-negative-mining option runs and stays differentiable
+  [PASS] L_DAM gradients are finite
+  [PASS] total_loss = 1/2(D2A+A2D) + 0.1*DAM (=1.05)
+  [PASS] module loss_total includes lambda=0.1 * L_DAM
+[6] R@K: official protocol (T2V/V2T denominators, multi-caption min(rank), ordering)
+  [PASS] forward ranks [0, 1, 0, 0] == [0,1,0,0]
+  [PASS] forward R@1/R@5/R@10 = 75.0/100.0/100.0 (denominator = 4 texts)
+  [PASS] forward ravg = 91.7
+  [PASS] backward ranks [0, 0, 1] == [0,0,1] (multi-caption min)
+  [PASS] backward R@1/R@5/R@10 = 66.7/100.0/100.0 (denominator = 3 candidates)
+  [PASS] backward ravg = 88.9
+  [PASS] descending similarity ranking (-volume) reproduces ascending volume metrics
+  [PASS] ranking volumes descending gives R@1=0.0 (direction mismatch is detectable)
+  [PASS] shape mismatch raises ValueError
+[7] extra: 1-GRAM stats, Pearson rho, regression, volume matrix wrapper
+  [PASS] paired_volume returns one volume per sample
+  [PASS] orthogonal T,V,A => Vol=1 (got [1.0, 1.0, 1.0, 1.0])
+  [PASS] orthogonal => mean(1-GRAM)=0.00e+00
+  [PASS] identical triple => mean(1-GRAM)=1.0000 > 0.99
+  [PASS] volume_score_matrix chunked == unchunked (shape 3x5)
+  [PASS] cosine_similarity_matrix basic values
+  [PASS] pearson/regression on exact line: rho=1.0, slope=2.0, intercept=0.0
+  [PASS] fig3_summary: 7 points complete, linear points give rho=1.0
+  [PASS] fig3_summary: <7 points is flagged incomplete
+
+ALL LOCAL SELF-TESTS PASSED (73 checks)
