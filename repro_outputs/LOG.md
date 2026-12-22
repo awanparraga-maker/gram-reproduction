@@ -72,3 +72,11 @@ python scripts/eval_offline.py --features-dir <tmp>/features --out-dir <tmp>/out
 - 路径约定：项目 `/workspace/gram-repro`；数据 `/workspace/data/msrvtt/{video_test,audio_test}`；权重 `/workspace/models/GRAM_pretrained_5modalities/`；小特征 `/workspace/gram_outputs/`；临时输出 `/workspace/runs/`；环境快照 `repro_outputs/cloudstudio_{nvidia_smi,pip_freeze,df}.*`。
 - 平台约束：Cloud Studio AI 模板 GPU 工作空间为 Tesla T4 16GB（约 15GB 可用，8 核 32GB，仅 fp16）；免费额度/机时规则以控制台为准；任务结束必须停止/关机工作空间；Google Drive 在腾讯云机房通常不可直连，官方权重需本地下载后上传。
 - 仍为未运行状态：Cloud Studio 冒烟/全量/真实特征导出未执行；本地合成自测结果不变（73 checks PASSED）；本次迁移改动待用户确认后提交/推送。
+
+## 2026-12-22 运行平台迁移：腾讯云 Cloud Studio → 魔搭 ModelScope Notebook
+
+- 起因：按用户要求把运行平台从腾讯云 Cloud Studio 切换为魔搭 ModelScope Notebook。
+- 文件变更：删除 `notebooks/cloudstudio_run.ipynb`、`configs/gram/retrieval-msrvtt.cloudstudio.json`；新增 `notebooks/modelscope_run.ipynb`（24 单元格）与 `configs/gram/retrieval-msrvtt.modelscope.json`（仅改 6 个路径字段，SHA256 `a8458edc9200ed9dc0a2a87631a5d6d3e52bc08d8a644e90bc23bdf3609b09de`）；更新 `configs/gram/smoke/retrieval-msrvtt.smoke16.json`（SHA256 `2dbca2b97b9caab74297f1fc383dc33fae12c7b5ffd25e30877cf53f3ce8b3a1`）、`configs/gram/README.md`、`gram_workbuddy.md`（v5）、`code_artifact.md`、`README.md`、`repro_outputs/*`、`requirements.txt` 注释与 `scripts/extract_feats.py` 用法说明。
+- 路径约定：项目 `/mnt/workspace/gram-repro`；官方仓库 `third_party/GRAM`（固定 commit `285f44ef…`）；数据 `/mnt/workspace/data/msrvtt/{video_test,audio_test}`；权重 `/mnt/workspace/models/GRAM_pretrained_5modalities/`；小特征 `/mnt/workspace/gram_outputs/`；临时输出 `/mnt/workspace/runs/`；环境快照 `repro_outputs/modelscope_{nvidia_smi,pip_freeze,df}.*`。
+- 平台约束：ModelScope Notebook（底层阿里云 PAI-DSW）需绑定阿里云账号并实名认证；GPU 环境 NVIDIA A10 24GB、8 核 32GB；免费 GPU 初始额度约 36 小时（一次性）、单次运行上限 10 小时、空闲 1 小时自动关闭；持久化存储 100GB 挂载 `/mnt/workspace`；外网访问受限（含 HuggingFace，Google Drive 通常不可用），项目/数据/权重需经 WebIDE/JupyterLab 文件树上传；任务结束必须在「我的 Notebook」页面手动停止实例。
+- 仍为未运行状态：ModelScope 冒烟/全量/真实特征导出未执行；本地合成自测结果不变（73 checks PASSED）；本次迁移改动待用户确认后提交/推送。

@@ -1,24 +1,26 @@
 {
   "updated": "2026-12-22",
-  "plan": "gram_workbuddy.md (v4, Tencent Cloud Studio)",
+  "plan": "gram_workbuddy.md (v5, ModelScope Notebook)",
   "platform": {
-    "target": "tencent_cloud_studio_gpu_workspace",
-    "console": "https://ide.cloud.tencent.com (or https://cloudstudio.net)",
-    "accelerator": "Tesla T4 16GB (~15GB usable), 8 vCPU / 32GB RAM; fp16 only (no bf16)",
-    "gpu_quota": "free quota/billing per Cloud Studio console (historically 10000 min/month; may be resource pack GPU-hours / daily quota / pay-as-you-go); stop the workspace when done",
-    "working_dir": "/workspace/gram-repro",
-    "data_dir": "/workspace/data/msrvtt/{video_test,audio_test}",
-    "models_dir": "/workspace/models/GRAM_pretrained_5modalities",
-    "output_dir": "/workspace/gram_outputs",
-    "scratch_dir": "/workspace/runs",
-    "notebook": "notebooks/cloudstudio_run.ipynb"
+    "target": "modelscope_notebook_gpu",
+    "console": "https://modelscope.cn/my/mynotebook (international: https://modelscope.ai/my/mynotebook)",
+    "backend": "Aliyun PAI-DSW; requires binding an Aliyun account (real-name verification)",
+    "accelerator": "NVIDIA A10 24GB VRAM, 8 vCPU / 32GB RAM; supports fp16/bf16 (keep official fp16=true / bf16=false)",
+    "gpu_quota": "new-user free initial GPU quota about 36 hours (one-time, not monthly); CPU env free; single run max 10 hours; auto-close after 1 hour idle; manually stop the instance when done (closing browser does not stop it)",
+    "persistent_storage": "/mnt/workspace (100GB, retained after instance stop; no SLA; check du -sh /mnt/workspace)",
+    "working_dir": "/mnt/workspace/gram-repro",
+    "data_dir": "/mnt/workspace/data/msrvtt/{video_test,audio_test}",
+    "models_dir": "/mnt/workspace/models/GRAM_pretrained_5modalities",
+    "output_dir": "/mnt/workspace/gram_outputs",
+    "scratch_dir": "/mnt/workspace/runs",
+    "notebook": "notebooks/modelscope_run.ipynb"
   },
   "official_repo": "https://github.com/Giordano-Cicchetti/GRAM",
   "official_commit": "285f44efb1f00090e23ce86284a8b7fb4ff8a008",
   "stage": "scaffold_generated",
   "runnable": {
     "status": "not_run",
-    "reason": "official run.py / checkpoint / MSR-VTT videos+audios are not available in this local scaffold environment; Cloud Studio workspace not yet provisioned",
+    "reason": "official run.py / checkpoint / MSR-VTT videos+audios are not available in this local scaffold environment; ModelScope Notebook instance not yet started",
     "evidence": null
   },
   "metric_matched": false,
@@ -58,15 +60,16 @@
     "reason": "paper example clips are not public; only a qualitative self-chosen sketch is possible"
   },
   "pending": [
-    "provision a Tencent Cloud Studio workspace (AI PyTorch template, GPU Tesla T4 16GB) and import/clone https://github.com/awanparraga-maker/gram-reproduction to /workspace/gram-repro",
-    "upload MSR-VTT test videos (<id>.mp4) and audios (<id>.mp3) zip and extract to /workspace/data/msrvtt/{video_test,audio_test}",
-    "download official GRAM_pretrained_5modalities checkpoint (ckpt/ + log/) locally (Google Drive is usually unreachable from Tencent Cloud) and upload/extract to /workspace/models/GRAM_pretrained_5modalities",
-    "record actual Cloud Studio environment (repro_outputs/cloudstudio_nvidia_smi.txt, cloudstudio_pip_freeze.txt, cloudstudio_df.txt) before any pip change",
-    "run official smoke (16 samples) and full eval (1000 samples) via notebooks/cloudstudio_run.ipynb",
+    "register/login ModelScope and bind an Aliyun account to get the free initial GPU quota; start a GPU Notebook instance (A10 24GB, 8 vCPU/32GB)",
+    "upload/clone https://github.com/awanparraga-maker/gram-reproduction to /mnt/workspace/gram-repro (external network restricted; upload a zip via the WebIDE file tree if git clone fails)",
+    "upload MSR-VTT test videos (<id>.mp4) and audios (<id>.mp3) zip and extract to /mnt/workspace/data/msrvtt/{video_test,audio_test} (delete zip after)",
+    "download official GRAM_pretrained_5modalities checkpoint (ckpt/ + log/) locally (Google Drive unreachable from ModelScope), zip-upload and extract to /mnt/workspace/models/GRAM_pretrained_5modalities",
+    "record actual ModelScope environment (repro_outputs/modelscope_nvidia_smi.txt, modelscope_pip_freeze.txt, modelscope_df.txt) before any pip change",
+    "run official smoke (16 samples) and full eval (1000 samples) via notebooks/modelscope_run.ipynb",
     "confirm which official score variant (volume_* vs volume_ITM_*) matches 54.8/52.9 and freeze it",
-    "run extract_feats.py on official model; verify dim_ok/norm_ok and 1000 samples; zip /workspace/gram_outputs and download to local outputs/",
-    "stop the Cloud Studio GPU workspace when done to release quota/billing",
+    "run extract_feats.py on official model; verify dim_ok/norm_ok and 1000 samples; zip /mnt/workspace/gram_outputs and download to local outputs/",
+    "click Stop on the ModelScope Notebook instance when done (closing the browser does not stop it; single run max 10h, idle 1h auto-close)",
     "fig3: acquire 7 variant features (LB/VAST/GRAM zs+ft + VALOR ft); record missing variants without fabrication",
-    "commit and push the Cloud Studio migration changes only after user confirmation"
+    "commit and push the ModelScope migration changes only after user confirmation"
   ]
 }

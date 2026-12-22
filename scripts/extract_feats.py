@@ -10,18 +10,18 @@ already contains the 512-d `contra_head`-projected, `F.normalize`-d features
 `feat_t / feat_v / feat_a / feat_s`; the hook only copies them to CPU fp32 and
 writes sharded `.pt` files (incremental saves for remote workspace session timeouts).
 
-Usage (single GPU in a Tencent Cloud Studio workspace: Tesla T4 16GB; CUDA_VISIBLE_DEVICES=0 pins one GPU):
-    cd /workspace/gram-repro/third_party/GRAM
+Usage (single GPU in a ModelScope Notebook instance: NVIDIA A10 24GB; CUDA_VISIBLE_DEVICES=0 pins one GPU):
+    cd /mnt/workspace/gram-repro/third_party/GRAM
     CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled python -m torch.distributed.launch \
         --nnodes 1 --node_rank 0 --nproc_per_node 1 --master_port 9834 \
-        /workspace/gram-repro/scripts/extract_feats.py \
-        --official-repo /workspace/gram-repro/third_party/GRAM \
-        --out-dir /workspace/gram_outputs/gram_pretrained_tvas \
+        /mnt/workspace/gram-repro/scripts/extract_feats.py \
+        --official-repo /mnt/workspace/gram-repro/third_party/GRAM \
+        --out-dir /mnt/workspace/gram_outputs/gram_pretrained_tvas \
         --variant-name gram_pretrained_tvas --save-every 8 \
         --expected-samples 1000 \
         --mode testing --pretrain_dir <ckpt-folder> \
-        --config /workspace/gram-repro/configs/gram/retrieval-msrvtt.cloudstudio.json \
-        --output_dir /workspace/runs/dump_feats
+        --config /mnt/workspace/gram-repro/configs/gram/retrieval-msrvtt.modelscope.json \
+        --output_dir /mnt/workspace/runs/dump_feats
 
 A hook-only self-test (no official repo needed) is available:
     python scripts/extract_feats.py --selftest
