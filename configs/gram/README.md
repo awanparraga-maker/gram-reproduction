@@ -21,34 +21,34 @@
 - `default_model_cfg.json`：`contra_dim = 512`、`vision_encoder_type = "evaclip01_giant"`、`audio_encoder_type = "beats"`、`vision_resolution = 224`、`audio_melbins = 64`、`audio_target_length = 1024`、`itm_rerank_num = 50`、`ret_bidirection_evaluation = false`。
 - `default_run_cfg.json`：`fp16 = true`、`bf16 = false`、`use_ddp = true` 等。
 
-## 2. `retrieval-msrvtt.kaggle.json`（Kaggle 运行副本，只改路径字段）
+## 2. `retrieval-msrvtt.cloudstudio.json`（腾讯云 Cloud Studio 运行副本，只改路径字段）
 
 相对官方快照**仅以下 6 个字段**改变（其余键与值逐项相同）：
 
-| 字段 | 官方快照值 | kaggle 副本值 |
+| 字段 | 官方快照值 | cloudstudio 副本值 |
 | :--- | :--- | :--- |
-| `run_cfg.default` | `./config/gram/default_run_cfg.json` | `/kaggle/working/gram-repro/configs/gram/official_snapshot/default_run_cfg.json` |
-| `model_cfg.default` | `./config/gram/default_model_cfg.json` | `/kaggle/working/gram-repro/configs/gram/official_snapshot/default_model_cfg.json` |
-| `data_cfg.train[0].vision` | `/mnt/media/HDD_4TB/giordano/MSRVTT/videos/videos` | `/kaggle/input/msrvtt-test/video_train` |
-| `data_cfg.train[0].audio` | `/mnt/media/HDD_4TB/giordano/MSRVTT/audios` | `/kaggle/input/msrvtt-test/audio_train` |
-| `data_cfg.val[0].vision` | `/mnt/media/HDD_4TB/giordano/MSRVTT/video_test` | `/kaggle/input/msrvtt-test/video_test` |
-| `data_cfg.val[0].audio` | `/mnt/media/HDD_4TB/giordano/MSRVTT/audio_test` | `/kaggle/input/msrvtt-test/audio_test` |
+| `run_cfg.default` | `./config/gram/default_run_cfg.json` | `/workspace/gram-repro/configs/gram/official_snapshot/default_run_cfg.json` |
+| `model_cfg.default` | `./config/gram/default_model_cfg.json` | `/workspace/gram-repro/configs/gram/official_snapshot/default_model_cfg.json` |
+| `data_cfg.train[0].vision` | `/mnt/media/HDD_4TB/giordano/MSRVTT/videos/videos` | `/workspace/data/msrvtt/video_train` |
+| `data_cfg.train[0].audio` | `/mnt/media/HDD_4TB/giordano/MSRVTT/audios` | `/workspace/data/msrvtt/audio_train` |
+| `data_cfg.val[0].vision` | `/mnt/media/HDD_4TB/giordano/MSRVTT/video_test` | `/workspace/data/msrvtt/video_test` |
+| `data_cfg.val[0].audio` | `/mnt/media/HDD_4TB/giordano/MSRVTT/audio_test` | `/workspace/data/msrvtt/audio_test` |
 
-SHA256：`fa08eef1c183060537777350e598d0cc9d634eecb839209a0653c6a2c4239747`
+SHA256：`90f06f6f119ecdfa26fda63039765ef1f7562bb89dd107f08674664441a72c19`
 
 注意：
-- `txt` 字段仍为官方相对路径 `datasets/annotations/msrvtt/descs_ret_test.json`，因此运行 `run.py` 时工作目录必须是官方仓库根目录 `/kaggle/working/gram-repro/third_party/GRAM`（笔记本即如此执行）。
+- `txt` 字段仍为官方相对路径 `datasets/annotations/msrvtt/descs_ret_test.json`，因此运行 `run.py` 时工作目录必须是官方仓库根目录 `/workspace/gram-repro/third_party/GRAM`（笔记本即如此执行）。
 - `video_train` / `audio_train` 在 testing 模式下不会用到（保留字段只为不改协议结构）；只需准备测试集的 `video_test` 与 `audio_test`。
-- 数据来自 Kaggle 私有 Dataset `msrvtt-test`（只读挂载 `/kaggle/input/msrvtt-test/`）：`video_test/<video_id>.mp4` 与 `audio_test/<video_id>.mp3` 各 1,000 个。
-- 若你的项目/数据路径不是 `/kaggle/working/gram-repro`、`/kaggle/input/msrvtt-test`，**只修改对应路径字段**并在此文件记录 diff（同时写入 `repro_outputs/SCIENTIFIC_CHANGELOG.md`）。
+- 数据放在 Cloud Studio 工作空间 `/workspace/data/msrvtt/`：`video_test/<video_id>.mp4` 与 `audio_test/<video_id>.mp3` 各 1,000 个（可直接上传 zip 后解压，见 `notebooks/cloudstudio_run.ipynb` §4）。
+- 若你的项目/数据路径不是 `/workspace/gram-repro`、`/workspace/data/msrvtt`，**只修改对应路径字段**并在此文件记录 diff（同时写入 `repro_outputs/SCIENTIFIC_CHANGELOG.md`）。
 
 ## 3. `smoke/retrieval-msrvtt.smoke16.json`（仅冒烟，不可用于指标结论）
 
-基于 kaggle 副本再改 2 个字段，用于 16 条样本冒烟：
-- `data_cfg.val[0].txt` → `/kaggle/working/gram-repro/configs/gram/smoke/descs_ret_test_smoke16.json`
-  （该文件由 `notebooks/kaggle_run.ipynb` 从官方 `descs_ret_test.json` 取前 16 条生成，不手工改写 `desc/subtitle`）
+基于 cloudstudio 副本再改 2 个字段，用于 16 条样本冒烟：
+- `data_cfg.val[0].txt` → `/workspace/gram-repro/configs/gram/smoke/descs_ret_test_smoke16.json`
+  （该文件由 `notebooks/cloudstudio_run.ipynb` 从官方 `descs_ret_test.json` 取前 16 条生成，不手工改写 `desc/subtitle`）
 - `data_cfg.val[0].batch_size` → `16`
 
-SHA256：`f282ecbf4724f2d06187a60adb5d5a3a2f76a7956754bdb3d14e1a192d50f1e1`
+SHA256：`01a4d44a6f648023d604d7d3baf003e8257f2e2f228b0d66f24309b67b977f1e`
 
 其余字段（含 `vision_sample_num = 8`、`task = "ret%tvas"` 等）均与官方一致。冒烟结果**不能**作为 `|ΔR@1| <= 0.5 pp` 的判定依据。

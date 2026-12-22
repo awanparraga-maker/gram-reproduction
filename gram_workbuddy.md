@@ -3,9 +3,9 @@
 > **目标论文**：*Gramian Multimodal Representation Learning and Alignment* (Cicchetti et al., ICLR 2025，22 页)  
 > **项目页面**：`https://ispamm.github.io/GRAM/`  
 > **官方仓库**：`https://github.com/Giordano-Cicchetti/GRAM`（`main` 分支，固定 commit `285f44efb1f00090e23ce86284a8b7fb4ff8a008`，2024-12-19）  
-> **适用环境**：本地 RTX 5060 Laptop (8GB) + WorkBuddy + GitHub + Kaggle Notebooks（免费 GPU：T4×2 或 P100，16GB 显存，约 30 小时/周）  
+> **适用环境**：本地 RTX 5060 Laptop (8GB) + WorkBuddy + GitHub + 腾讯云 Cloud Studio（GPU 工作空间：Tesla T4 16GB，约 15GB 可用，仅 fp16；免费额度/计费规则以控制台为准）  
 > **预算约束**：0～10 元（不做原论文约 1B 参数三编码器在 VAST27M 150k 子集上的 4×A100 继续预训练与完整端到端微调）  
-> **修订日期**：2026-12-22（v3：运行平台由 Google Colab + Google Drive 迁移为 Kaggle；相对 v1/v2 的修改见文末「修订记录」）
+> **修订日期**：2026-12-22（v4：运行平台由 Kaggle 迁移为腾讯云 Cloud Studio；相对 v1/v2/v3 的修改见文末「修订记录」）
 
 ---
 
@@ -14,18 +14,18 @@
 ### 1.1 本方案要做的
 
 1. **数学模块自测（合成数据）**：实现 GRAM 体积度量与对比损失（`src/gram_loss.py`）与检索指标/相关性工具（`src/metrics.py`），并通过 `scripts/test_local.py` 验证公式、边界与梯度行为（不参与论文指标）。
-2. **主目标（指标复现）**：在 Kaggle 免费 GPU（T4×2 或 P100，固定单卡）上，使用官方 checkpoint 与**官方评测代码**，在 MSR-VTT 测试集（1,000 条）上复现 **T-V-A-S 零样本**检索指标：
+2. **主目标（指标复现）**：在腾讯云 Cloud Studio GPU 工作空间（Tesla T4 16GB，固定单卡）上，使用官方 checkpoint 与**官方评测代码**，在 MSR-VTT 测试集（1,000 条）上复现 **T-V-A-S 零样本**检索指标：
    - Text-to-Video：R@1 = **54.8**，R@10 = **82.9**
    - Video-to-Text：R@1 = **52.9**，R@10 = **82.9**
    - 来源：论文 Table 1（p.8，R@1）、Table 8/9（p.21，R@10）。
 3. **完整复现论文图 3（多模型相关性分析）**：按论文 p.7 §3.5，**必须使用多个模型变体的特征**——共 7 个变体：LanguageBind（zs / ft）、VAST（zs / ft）、GRAM（zs / ft）、VALOR（ft）；在**同一批 1,000 个 MSR-VTT 测试样本**上，对每个变体计算 video / audio / text 嵌入的**平均 R@1** 与**平均 1−GRAM**，得到每个模型 1 个点（共 7 个点），再做线性回归与 Pearson 相关系数（论文目标 ρ = 0.923）。**单模型特征只能得到 1 个点，不能计算 ρ**。
-4. **离线特征落盘**：从官方 checkpoint 前向中导出参与体积计算的 512 维归一化特征（`feat_t/feat_v/feat_a/feat_s`）到 Kaggle 输出目录 `/kaggle/working/gram_outputs/`（经 Data → Output 下载或 Save Version 固化），供本地（CPU 即可）复核指标与画图。
+4. **离线特征落盘**：从官方 checkpoint 前向中导出参与体积计算的 512 维归一化特征（`feat_t/feat_v/feat_a/feat_s`）到工作空间目录 `/workspace/gram_outputs/`（打包后从 Cloud Studio 文件树下载到本地），供本地（CPU 即可）复核指标与画图。
 5. **可选参考**：T-V / T-VA 两组模态的零样本指标仅作参考记录（Table 1：T-V 52.8 / 49.5；T-VA 54.2 / 50.5），**不计入主验收**。
 6. **定性示意**：参照论文图 6 的形式，用自选的 4 段视频/音频/文本做余弦相似度 vs GRAM 的 4×4 混淆矩阵示意（**不是复现图 6**，素材不同、不可逐格比对）。
 
 ### 1.2 明确不做的
 
-- 不在本地或 Kaggle 上做 VAST27M 150k 子集的继续预训练（论文 p.8 / p.17：4×A100、1 epoch、batch 256）与下游端到端微调。
+- 不在本地或 Cloud Studio 上做 VAST27M 150k 子集的继续预训练（论文 p.8 / p.17：4×A100、1 epoch、batch 256）与下游端到端微调。
 - **不产出 fine-tuned（ft）指标作为复现结论**：论文 Table 2（p.8）的 MSR-VTT 微调 R@1（T-V 55.7/56.4、T-VA 58.4/59.0、T-VAS 64.0/64.8）需要重新微调（batch 64），不在本方案内；文档中出现的“ft”仅指**图 3 所需的已发布 ft 检查点特征**，用于相关性散点，不与 Table 2 对照。
 - 不做 Table 6 的 from-scratch 消融；若后续做“冻结特征 + 轻量投影头”的小实验，只能命名并标注为“**自设机制验证（非论文可比）**”，禁止写成复现 Table 6。
 - 不把图 6 示意结果与论文图 6 逐格比对。
@@ -78,9 +78,9 @@ gram-repro/
 │   ├── extract_feats.py    # 特征导出（在官方 checkpoint 前向中 dump feat_*；后置步骤）
 │   └── eval_offline.py     # 本地 CPU 离线复核指标与画图
 ├── notebooks/
-│   └── kaggle_run.ipynb    # Kaggle 调度：官方冒烟 → 官方全量评测 → 特征导出（含多模型阶段）
+│   └── cloudstudio_run.ipynb # Cloud Studio 调度：官方冒烟 → 官方全量评测 → 特征导出（含多模型阶段）
 ├── configs/
-│   └── gram/               # 官方配置快照（仅路径改为本机/Kaggle 路径，其余字段不动）
+│   └── gram/               # 官方配置快照（仅路径改为本机/Cloud Studio 路径，其余字段不动）
 ├── third_party/
 │   └── GRAM/               # 官方仓库，固定 commit 285f44efb1f00090e23ce86284a8b7fb4ff8a008（可 shallow clone）
 ├── repro_outputs/          # 运行证据（见 §5.7）
@@ -91,14 +91,14 @@ gram-repro/
 │   ├── COMPARABILITY_REPORT.md
 │   ├── SCIENTIFIC_CHANGELOG.md
 │   └── status.json
-├── outputs/                # 从 Kaggle 输出面板下载的特征与图表（不进 Git）
+├── outputs/                # 从 Cloud Studio 工作空间下载的特征与图表（不进 Git）
 ├── .gitignore
 └── requirements.txt        # 锁定版本（非仅包名）
 ```
 
 **`.gitignore` 至少包含**：`data/`、`outputs/`、`repro_outputs/`（如希望入库证据则保留文本、忽略大文件）、`pretrained_weights/`、`pretrained_models/`、`third_party/GRAM/`、`*.pt`、`*.pth`、`*.bin`、`*.ckpt`、`*.npy`、`*.npz`、`*.mp4`、`ckpt/`、`log/`、`wandb/`。
 
-**版本固定**：官方仓库 commit（上）、官方 `preinstall.sh` 依赖（`torch==2.0.1`、`torchvision==0.15.2`、`torchaudio==2.0.2`、`numpy==1.26.4`、`transformers==4.31.0` 等，Python 3.9 / CUDA 11.7 为原作者环境）；Kaggle 上若无法完全复刻（镜像的 Python/torch/CUDA 通常更新），记录实际 `pip freeze` 并与官方版本逐项对比差异。
+**版本固定**：官方仓库 commit（上）、官方 `preinstall.sh` 依赖（`torch==2.0.1`、`torchvision==0.15.2`、`torchaudio==2.0.2`、`numpy==1.26.4`、`transformers==4.31.0` 等，Python 3.9 / CUDA 11.7 为原作者环境）；Cloud Studio 的 AI 模板若自带更新的 Python/torch/CUDA，记录实际 `pip freeze` 并与官方版本逐项对比差异，必要时建独立 conda/venv 环境，不直接覆盖系统包。
 
 ---
 
@@ -170,7 +170,7 @@ gram-repro/
 
 ### 3.4 `scripts/extract_feats.py` 与 `scripts/eval_offline.py`
 
-- `extract_feats.py`：**不是**从零写特征管线，而是在官方前向里 dump `feat_*`（见 §3.0）；支持分段保存（每 N 个 batch 写一次盘）以应对 Kaggle 会话空闲超时/中断。
+- `extract_feats.py`：**不是**从零写特征管线，而是在官方前向里 dump `feat_*`（见 §3.0）；支持分段保存（每 N 个 batch 写一次盘）以应对远程工作空间会话中断。
 - `eval_offline.py`：在本地 CPU 读取特征，复算 R@K 与 `1−GRAM`，与官方日志比对；绘制图 3 散点/回归（若 7 个变体特征齐全）、图 6 示意矩阵；输出 `outputs/metrics.csv`、`outputs/fig3_points.csv`、PNG 图表与 `LOG.md` 摘要。依赖仅需 `numpy/torch(CPU)/matplotlib/scipy`，**不需要本地 GPU**。
 
 ---
@@ -192,9 +192,9 @@ gram-repro/
 
 ### 4.2 严格存储分工（严禁乱放）
 
-1. **原始视频/音频/标注** → **Kaggle 私有 Dataset（只读挂载 `/kaggle/input/msrvtt-test/`）**：不长期存放在本机项目目录，不入库 GitHub，不写进 `/kaggle/working`（输出上限 20GB）；`video_test/<id>.mp4` 与 `audio_test/<id>.mp3` 各 1,000 个。
-2. **官方 checkpoint（含 7 个变体所需的权重）** → **Kaggle 私有 Dataset（只读挂载 `/kaggle/input/gram-pretrained-5modalities/`）**，测试只为读取、可只读挂载；若临时下载则放 `/kaggle/temp/models/` 临时盘（不写入 notebook 输出），用完即删；**不要放进 `/kaggle/working`、GitHub 或 Git 历史**。
-3. **提取后的特征（`.pt`/`.npz`）** → **`/kaggle/working/gram_outputs/`**：体积小（每模型约 8MB），通过 notebook 右侧 Data → Output 下载，或 Save Version 固化到 notebook 输出（上限 20GB）；下载到本地 `gram-repro/outputs/` 供 CPU 复核。
+1. **原始视频/音频/标注** → **Cloud Studio 工作空间 `/workspace/data/msrvtt/`**（通过压缩包上传后解压，或从对象存储下载）：不长期存放在本机项目目录，不入库 GitHub；`video_test/<id>.mp4` 与 `audio_test/<id>.mp3` 各 1,000 个。
+2. **官方 checkpoint（含 7 个变体所需的权重）** → **Cloud Studio 工作空间 `/workspace/models/`**：从官方 Model Zoo 下载/上传 `GRAM_pretrained_5modalities/`（含 `ckpt/` 与 `log/`），测试时只读取权重；先 `df -h /workspace` 确认磁盘余量，用完可删；**不要放进 GitHub 或 Git 历史**。
+3. **提取后的特征（`.pt`/`.npz`）** → **`/workspace/gram_outputs/`**：体积小（每模型约 8MB），保存在工作空间持久化磁盘，打包 zip 后从 IDE 文件树下载到本地 `gram-repro/outputs/` 供 CPU 复核。
 4. **源代码与最终图表、`repro_outputs/` 文本证据** → **本地电脑 + GitHub 同步**；`.gitignore` 屏蔽所有权重与大文件。
 
 ---
@@ -203,18 +203,18 @@ gram-repro/
 
 ### 5.1 步骤 0：环境与代码
 
-- Kaggle 免费 GPU：Settings → Accelerator 选 `GPU T4 x2`（2×16GB）或 `GPU P100`（16GB）；T4/P100 **仅支持 fp16（不支持 bf16）**，官方默认 `fp16=true / bf16=false` 可用；单卡运行用 `CUDA_VISIBLE_DEVICES=0` 固定一张卡，与 `--nproc_per_node 1` 对应。免费配额约 **30 小时/周**，交互会话空闲会自动断开；CPU 内存约 13GB，1B 级三编码器需先冒烟再决定 batch/帧数（**不得改测试帧数 8**，必要时降 batch 或梯度检查点，仍不可行则说明阻塞）。
-- 依赖：Kaggle 镜像自带 Python 3.x + 较新 torch/CUDA（通常高于官方 `preinstall.sh` 的 Python 3.9 / torch 2.0.1）。**不要直接 `pip install -r requirements.txt` 覆盖系统包**（会破坏预装 CUDA torch）；先记录实际 Python/torch/CUDA 与 `pip freeze`，优先用预装环境跑冒烟确认 API 兼容，不兼容时再建独立 venv 并记录差异。
-- Kaggle 账号需在 Settings 中打开 **Internet**（通常需手机验证）才能 `git clone` 项目与官方仓库；若无法开启，先在本地把代码上传为私有 Kaggle Dataset（但需可写目录，仍需注意只读限制）。
+- 腾讯云 Cloud Studio GPU 工作空间：AI 模板（PyTorch），规格选择 **Tesla T4 16GB（约 15GB 可用，8 核 32GB 内存）**；T4 **仅支持 fp16（不支持 bf16）**，官方默认 `fp16=true / bf16=false` 可用；单卡运行用 `CUDA_VISIBLE_DEVICES=0` 固定一张卡，与 `--nproc_per_node 1` 对应。免费额度/计费按控制台规则（历史活动为每月 1 万分钟；现行可能是资源包机时 + 每日额度/后付费，务必确认不自动转按量扣费）；**任务结束后停止/关机工作空间**；磁盘可用空间以 `df -h /workspace` 为准。
+- 依赖：Cloud Studio 的 AI 模板自带 Python 3.10+ / 较新 torch/CUDA（通常高于官方 `preinstall.sh` 的 Python 3.9 / torch 2.0.1）。**不要直接 `pip install -r requirements.txt` 覆盖预装 CUDA torch**；先记录实际 Python/torch/CUDA 与 `pip freeze`，优先用预装环境跑冒烟确认 API 兼容，不兼容时再建独立 conda/venv 环境（如 `conda create -n gram python=3.9`）并记录差异。
+- Cloud Studio 工作空间可访问外网；若 GitHub 克隆较慢/失败，改用 IDE「导入仓库」或上传仓库压缩包；官方权重在 Google Drive，**腾讯云机房通常无法直连 Google Drive**，建议本地/可访问环境下载后把 `GRAM_pretrained_5modalities/` 上传到 `/workspace/models/`。
 - 本地 RTX 5060 Laptop 8GB（Blackwell, sm_120）：**不用于运行官方模型**（torch 2.0.1 无 sm_120 支持）；本地只做 CPU 复核与画图。
-- 克隆官方仓库并固定 commit：`285f44efb1f00090e23ce86284a8b7fb4ff8a008`（放 `/kaggle/working/gram-repro/third_party/GRAM`，`/kaggle/input` 只读不能写入）。
+- 克隆官方仓库并固定 commit：`285f44efb1f00090e23ce86284a8b7fb4ff8a008`（放 `/workspace/gram-repro/third_party/GRAM`）。
 - **`run.py` 在 testing 模式也会在 rank 0 调用 `wandb.init`**（源码无条件执行）：设置 `WANDB_MODE=disabled` 或在配置中禁用；单卡启动用 `torch.distributed.launch --nproc_per_node 1`（官方脚本模板为多卡 `--nproc_per_node 4/8`）。
-- 配置里的作者机器路径（`/mnt/media/HDD_4TB/giordano/...`）替换为 Kaggle 路径（`/kaggle/input/msrvtt-test/...`）；**只改路径，不改模型/数据/指标字段**，改动的 diff 存入 `COMPARABILITY_REPORT.md`。
-- 临时输出放 `/kaggle/temp/runs/`（不写入 notebook 输出）；小特征与日志摘要放 `/kaggle/working/gram_outputs/` 与仓库 `repro_outputs/`（notebook 输出上限 20GB）。
+- 配置里的作者机器路径（`/mnt/media/HDD_4TB/giordano/...`）替换为 Cloud Studio 路径（`/workspace/data/msrvtt/...`）；**只改路径，不改模型/数据/指标字段**，改动的 diff 存入 `COMPARABILITY_REPORT.md`。
+- 临时输出放 `/workspace/runs/`；小特征放 `/workspace/gram_outputs/`，日志摘要同步到仓库 `repro_outputs/`（工作空间磁盘持久化，但不要假设无限容量）。
 
 ### 5.2 步骤 1：官方冒烟（16 条测试样本）
 
-- 从 `descs_ret_test.json` 取前 16 条（记录 id），准备对应视频、音频；用主检查点（TVAS 零样本权重）与 Kaggle 笔记本生成的 16 条配置 `configs/gram/smoke/retrieval-msrvtt.smoke16.json` 跑 `run.py --mode testing --pretrain_dir <ckpt文件夹> --config <smoke16配置> --output_dir /kaggle/temp/runs/smoke16`（`CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled`）。
+- 从 `descs_ret_test.json` 取前 16 条（记录 id），准备对应视频、音频；用主检查点（TVAS 零样本权重）与 Cloud Studio 笔记本生成的 16 条配置 `configs/gram/smoke/retrieval-msrvtt.smoke16.json` 跑 `run.py --mode testing --pretrain_dir <ckpt文件夹> --config <smoke16配置> --output_dir /workspace/runs/smoke16`（`CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled`）。
 - 通过判据：模型加载成功（记录 missing/unexpected keys）、前向完成、日志出现 `volume_T2D` / `volume_D2T` 与 R@K，无 NaN。
 - 同步确认字幕 S 与音频进入 dataloader 的方式（对应 §3.0 待核实项）。
 
@@ -228,7 +228,7 @@ gram-repro/
 |   |   |   |   |   |
 | - | - | - | - | - |
 
-- 在官方 `compute_loss=False` 分支加 dump 钩子（不改前向计算），导出 `feat_t/feat_v/feat_a/feat_s` 与 `ids`；校验维度 512、`||f|| ≈ 1`、样本数 1,000；写入 Kaggle 输出目录 `/kaggle/working/gram_outputs/gram_pretrained_tvas/`。
+- 在官方 `compute_loss=False` 分支加 dump 钩子（不改前向计算），导出 `feat_t/feat_v/feat_a/feat_s` 与 `ids`；校验维度 512、`||f|| ≈ 1`、样本数 1,000；写入 `/workspace/gram_outputs/gram_pretrained_tvas/`。
 
 ### 5.5 步骤 4：完整复现图 3（7 个变体）
 
@@ -262,9 +262,9 @@ gram-repro/
 
 可直接复制发给 WorkBuddy：
 
-> “请严格按照 `gram_workbuddy.md` 在当前项目目录生成代码骨架（`src/gram_loss.py`、`src/metrics.py`、`scripts/test_local.py`、`scripts/extract_feats.py`、`scripts/eval_offline.py`、`notebooks/kaggle_run.ipynb`、`configs/gram/` 配置快照、`requirements.txt`、`.gitignore`）。其中：  
+> “请严格按照 `gram_workbuddy.md` 在当前项目目录生成代码骨架（`src/gram_loss.py`、`src/metrics.py`、`scripts/test_local.py`、`scripts/extract_feats.py`、`scripts/eval_offline.py`、`notebooks/cloudstudio_run.ipynb`、`configs/gram/` 配置快照、`requirements.txt`、`.gitignore`）。其中：  
 > 1）`gram_loss.py/metrics.py/test_local.py` 按文档 §3.1–§3.3 实现并先在本地运行 `python scripts/test_local.py`，确认全部断言通过；  
-> 2）Kaggle 阶段先按 §5.2 用官方仓库（固定 commit `285f44ef…`）与官方 checkpoint 跑 16 条样本的官方冒烟，再跑 1,000 条主评测（`CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled`，数据/权重用 Kaggle 私有 Dataset 只读挂载），**不要用自写特征管线替代官方前向**；  
+> 2）Cloud Studio 阶段先按 §5.2 用官方仓库（固定 commit `285f44ef…`）与官方 checkpoint 跑 16 条样本的官方冒烟，再跑 1,000 条主评测（`CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled`，数据/权重放工作空间 `/workspace/data/msrvtt` 与 `/workspace/models`），**不要用自写特征管线替代官方前向**；  
 > 3）`extract_feats.py` 只做官方 `compute_loss=False` 分支的 dump 钩子；  
 > 4）不要执行训练、不要改动模型/数据/指标语义；所有配置与数值保护偏差写入 `repro_outputs/SCIENTIFIC_CHANGELOG.md`；  
 > 5）完成后先向我汇报本地测试结果与待核实项，等待我确认后再执行 `git push`。”
@@ -281,7 +281,7 @@ gram-repro/
 - **图 6**：素材未公开，只能定性示意，不能写“复现图 6”。
 - **不混算均值**：T-V / T-VA / T-VAS 分开；zs 与 ft 分开；本方案只产出 zs，ft 仅作图 3 的已发布权重特征且不与 Table 2 对照；Table 6 不可比。
 - **论文自身差异**：Table 1 的 T-VA 54.2 vs Table 4 的 54.1；引用标明来源。不要从 PDF OCR 错位表格硬算跨表均值。
-- **Kaggle 防中断/配额**：`extract_feats.py` 分段保存到 `/kaggle/working/gram_outputs/`；先冒烟再全量；GPU（T4/P100）仅 fp16；免费配额约 30 小时/周、会话空闲会断开；7 个变体权重放私有 Kaggle Dataset（或 `/kaggle/temp/models/` 用完即删），只留小特征；notebook 输出上限 20GB，每跑完一个变体就下载，勿把几 GB 权重写入 `/kaggle/working`。
+- **Cloud Studio 防中断/额度**：`extract_feats.py` 分段保存到 `/workspace/gram_outputs/`；先冒烟再全量；GPU（T4 16GB）仅 fp16；免费额度/机时规则以控制台为准，**任务结束务必停止/关机工作空间**；7 个变体权重放 `/workspace/models/`（先 `df -h /workspace` 确认空间，用完即删），只留小特征；每跑完一个变体就把特征打包下载到本地；勿把几 GB 权重写入 Git。
 - **本地环境**：RTX 5060 Laptop 8GB（Blackwell/sm_120）跑不了官方锁定的 torch 2.0.1，本地复核走 CPU 即可。
 - **预算控制**：如需租卡，先用“无卡模式”配环境，确认能跑再租单卡跑短时任务，拿到特征立刻关机释放。
 - **结论措辞**：区分“代码跑通 / 官方评测数字匹配 / 自写数学自测通过”；未达容差就写“未匹配 + 偏差”。
@@ -333,3 +333,13 @@ gram-repro/
 - 配置副本：删除 `configs/gram/retrieval-msrvtt.colab.json`，新增 `configs/gram/retrieval-msrvtt.kaggle.json`（仍只改 6 个路径字段，SHA256 `fa08eef1…`）；`configs/gram/smoke/retrieval-msrvtt.smoke16.json` 路径改为 `/kaggle/...`（SHA256 `f282ecbf…`）；新增 `.gitattributes` 对配置 JSON 设 `-text`，保证 LF 与 SHA256 在 Windows 检出后不变。
 - 存储分工：原始视频/音频/标注 → 私有 Kaggle Dataset `msrvtt-test`（只读挂载 `/kaggle/input/msrvtt-test/{video_test,audio_test}`，音频仍为 `<video_id>.mp3`）；官方检查点 → 私有 Kaggle Dataset `gram-pretrained-5modalities`（只读挂载 `/kaggle/input/gram-pretrained-5modalities/`，或临时下载到 `/kaggle/temp/models/`）；小特征 → `/kaggle/working/gram_outputs/`（Data → Output 下载或 Save Version，notebook 输出上限 20GB）；官方 `--output_dir` 与其余临时文件 → `/kaggle/temp/runs/`。
 - 环境与限制：Kaggle 镜像 Python/torch/CUDA 通常比官方 pin（Python 3.9 / torch 2.0.1）新，禁止直接 `pip install -r requirements.txt` 覆盖系统包，先记录 `kaggle_nvidia_smi.txt` / `kaggle_pip_freeze.txt` 再冒烟；需要 Settings → Internet On 以 `git clone`；文档、命令清单、证据文件中的路径/平台描述同步为 Kaggle（见 `SCIENTIFIC_CHANGELOG.md` SC-009）。
+
+---
+
+## 修订记录（v3 → v4，2026-12-22：因 Kaggle 触发风控，运行平台迁移到腾讯云 Cloud Studio）
+
+- 起因：Kaggle 账号/平台触发风控，无法继续使用其免费 GPU；运行平台改为**腾讯云 Cloud Studio GPU 工作空间**（AI 模板 PyTorch；Tesla T4 16GB，约 15GB 可用，8 核 32GB 内存，仅 fp16 / 不支持 bf16；免费额度与机时按控制台规则，用完停止工作空间）。
+- 调度笔记本：删除 `notebooks/kaggle_run.ipynb`，新增 `notebooks/cloudstudio_run.ipynb`（24 个单元格：项目/官方仓库克隆 → 环境快照 → 数据自检 → `/workspace/models/` checkpoint 定位 → 官方冒烟 → 官方全量 → 特征导出；`CUDA_VISIBLE_DEVICES=0` + `WANDB_MODE=disabled`）。
+- 配置副本：删除 `configs/gram/retrieval-msrvtt.kaggle.json`，新增 `configs/gram/retrieval-msrvtt.cloudstudio.json`（仍只改 6 个路径字段，`/workspace/gram-repro`、`/workspace/data/msrvtt`，SHA256 `90f06f6f…`）；`configs/gram/smoke/retrieval-msrvtt.smoke16.json` 路径改为 `/workspace/...`（SHA256 `01a4d44a…`）；`.gitattributes` 的 `-text` 锁定保留。
+- 存储分工：原始视频/音频/标注 → 工作空间 `/workspace/data/msrvtt/{video_test,audio_test}`（zip 上传后解压，音频仍为 `<video_id>.mp3`）；官方 checkpoint → `/workspace/models/GRAM_pretrained_5modalities/`（Google Drive 在腾讯云机房通常不可直连，建议本地/可访问环境下载后上传）；小特征 → `/workspace/gram_outputs/`（工作空间持久化磁盘，打包 zip 从 IDE 文件树下载到本地 `outputs/`）；官方 `--output_dir`与临时文件 → `/workspace/runs/`；日志写 `repro_outputs/cloudstudio_*.log`。
+- 环境与限制：Cloud Studio AI 模板 Python/torch/CUDA 通常比官方 pin（Python 3.9 / torch 2.0.1 / CUDA 11.7）新，**不要直接 `pip install -r requirements.txt` 覆盖预装 CUDA torch**；先记录 `cloudstudio_nvidia_smi.txt`、`cloudstudio_pip_freeze.txt`、`cloudstudio_df.txt` 再冒烟，不兼容时建独立 conda/venv 环境并记录差异；文档、命令清单、证据文件中的路径/平台描述同步为 Cloud Studio（见 `SCIENTIFIC_CHANGELOG.md` SC-011）。

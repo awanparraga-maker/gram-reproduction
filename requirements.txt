@@ -4,10 +4,11 @@
 # See configs/gram/README.md and repro_outputs/ENV.md.
 #
 # NOTE: these pins target the official author environment (Python 3.9).
-# Kaggle images ship newer Python/torch/CUDA: do NOT pip-install this file over
-# Kaggle's preinstalled CUDA torch in place. Record the actual `pip freeze`
-# (repro_outputs/kaggle_pip_freeze.txt), try the preinstalled env for the smoke
-# run first, and only build a separate venv if incompatible (see gram_workbuddy.md §5.1).
+# Cloud Studio AI templates ship newer Python/torch/CUDA: do NOT pip-install
+# this file over the preinstalled CUDA torch in place. Record the actual
+# `pip freeze` (repro_outputs/cloudstudio_pip_freeze.txt), try the preinstalled
+# env for the smoke run first, and only build a separate conda/venv if
+# incompatible (see gram_workbuddy.md §5.1).
 # The local WorkBuddy environment uses Python 3.13 with a CPU torch only to run
 # the synthetic self-tests.
 

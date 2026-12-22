@@ -1,26 +1,24 @@
 {
   "updated": "2026-12-22",
-  "plan": "gram_workbuddy.md (v3, Kaggle)",
+  "plan": "gram_workbuddy.md (v4, Tencent Cloud Studio)",
   "platform": {
-    "target": "kaggle_notebooks_free_gpu",
-    "accelerator": "GPU T4 x2 (2x16GB) or GPU P100 (16GB); fp16 only (no bf16)",
-    "gpu_quota": "about 30 GPU hours/week",
-    "working_dir": "/kaggle/working/gram-repro",
-    "output_dir": "/kaggle/working/gram_outputs",
-    "scratch_dir": "/kaggle/temp",
-    "input_datasets": {
-      "msrvtt-test": "/kaggle/input/msrvtt-test/{video_test,audio_test}",
-      "gram-pretrained-5modalities": "/kaggle/input/gram-pretrained-5modalities"
-    },
-    "notebook": "notebooks/kaggle_run.ipynb",
-    "fallback_model_dir": "/kaggle/temp/models/GRAM_pretrained_5modalities"
+    "target": "tencent_cloud_studio_gpu_workspace",
+    "console": "https://ide.cloud.tencent.com (or https://cloudstudio.net)",
+    "accelerator": "Tesla T4 16GB (~15GB usable), 8 vCPU / 32GB RAM; fp16 only (no bf16)",
+    "gpu_quota": "free quota/billing per Cloud Studio console (historically 10000 min/month; may be resource pack GPU-hours / daily quota / pay-as-you-go); stop the workspace when done",
+    "working_dir": "/workspace/gram-repro",
+    "data_dir": "/workspace/data/msrvtt/{video_test,audio_test}",
+    "models_dir": "/workspace/models/GRAM_pretrained_5modalities",
+    "output_dir": "/workspace/gram_outputs",
+    "scratch_dir": "/workspace/runs",
+    "notebook": "notebooks/cloudstudio_run.ipynb"
   },
   "official_repo": "https://github.com/Giordano-Cicchetti/GRAM",
   "official_commit": "285f44efb1f00090e23ce86284a8b7fb4ff8a008",
   "stage": "scaffold_generated",
   "runnable": {
     "status": "not_run",
-    "reason": "official run.py / checkpoint / MSR-VTT videos+audios are not available in this local scaffold environment",
+    "reason": "official run.py / checkpoint / MSR-VTT videos+audios are not available in this local scaffold environment; Cloud Studio workspace not yet provisioned",
     "evidence": null
   },
   "metric_matched": false,
@@ -60,14 +58,15 @@
     "reason": "paper example clips are not public; only a qualitative self-chosen sketch is possible"
   },
   "pending": [
-    "upload MSR-VTT test videos (<id>.mp4) and audios (<id>.mp3) as private Kaggle Dataset msrvtt-test (mounted at /kaggle/input/msrvtt-test)",
-    "upload official GRAM_pretrained_5modalities checkpoint (ckpt/ + log/) as private Kaggle Dataset gram-pretrained-5modalities (mounted at /kaggle/input/gram-pretrained-5modalities)",
-    "create Kaggle Notebook with GPU T4 x2 (or P100) + Internet On, import notebooks/kaggle_run.ipynb",
-    "record actual Kaggle environment (repro_outputs/kaggle_nvidia_smi.txt, kaggle_pip_freeze.txt) before any pip change",
-    "run official smoke (16 samples) and full eval (1000 samples) via notebooks/kaggle_run.ipynb",
+    "provision a Tencent Cloud Studio workspace (AI PyTorch template, GPU Tesla T4 16GB) and import/clone https://github.com/awanparraga-maker/gram-reproduction to /workspace/gram-repro",
+    "upload MSR-VTT test videos (<id>.mp4) and audios (<id>.mp3) zip and extract to /workspace/data/msrvtt/{video_test,audio_test}",
+    "download official GRAM_pretrained_5modalities checkpoint (ckpt/ + log/) locally (Google Drive is usually unreachable from Tencent Cloud) and upload/extract to /workspace/models/GRAM_pretrained_5modalities",
+    "record actual Cloud Studio environment (repro_outputs/cloudstudio_nvidia_smi.txt, cloudstudio_pip_freeze.txt, cloudstudio_df.txt) before any pip change",
+    "run official smoke (16 samples) and full eval (1000 samples) via notebooks/cloudstudio_run.ipynb",
     "confirm which official score variant (volume_* vs volume_ITM_*) matches 54.8/52.9 and freeze it",
-    "run extract_feats.py on official model; verify dim_ok/norm_ok and 1000 samples; download /kaggle/working/gram_outputs to local outputs/",
+    "run extract_feats.py on official model; verify dim_ok/norm_ok and 1000 samples; zip /workspace/gram_outputs and download to local outputs/",
+    "stop the Cloud Studio GPU workspace when done to release quota/billing",
     "fig3: acquire 7 variant features (LB/VAST/GRAM zs+ft + VALOR ft); record missing variants without fabrication",
-    "commit and push Kaggle migration changes only after user confirmation"
+    "commit and push the Cloud Studio migration changes only after user confirmation"
   ]
 }

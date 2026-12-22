@@ -64,3 +64,11 @@ python scripts/eval_offline.py --features-dir <tmp>/features --out-dir <tmp>/out
 - 路径：项目 `/kaggle/working/gram-repro`；官方仓库 `third_party/GRAM`（固定 commit）；数据只读 Dataset `/kaggle/input/msrvtt-test/{video_test,audio_test}`；权重 `/kaggle/input/gram-pretrained-5modalities/` 或 `/kaggle/temp/models/`；小特征 `/kaggle/working/gram_outputs/`；临时输出 `/kaggle/temp/runs/`。
 - 另修正：Windows `core.autocrlf=true` 导致配置快照在检出时变 CRLF、SHA256 偏离官方；已恢复 LF 并加 `.gitattributes`（`configs/gram/**/*.json -text`），官方快照哈希复核为 `d4ffe6…` / `86e975…` / `7d7ad6…`。
 - 仍为未运行状态：官方冒烟/全量/真实特征导出未执行；本地合成自测结果不变（73 checks PASSED）；本次迁移改动待用户确认后提交/推送。
+
+## 2026-12-22 运行平台迁移：Kaggle → 腾讯云 Cloud Studio
+
+- 起因：用户反馈 Kaggle 触发风控，要求改用腾讯云 Cloud Studio。
+- 文件变更：删除 `notebooks/kaggle_run.ipynb`、`configs/gram/retrieval-msrvtt.kaggle.json`；新增 `notebooks/cloudstudio_run.ipynb`（24 单元格）与 `configs/gram/retrieval-msrvtt.cloudstudio.json`（仅改 6 个路径字段，SHA256 `90f06f6f…`）；更新 `configs/gram/smoke/retrieval-msrvtt.smoke16.json`（SHA256 `01a4d44a…`）、`configs/gram/README.md`、`gram_workbuddy.md`（v4）、`code_artifact.md`、`repro_outputs/*`、`requirements.txt` 注释与 `scripts/extract_feats.py` 用法说明。
+- 路径约定：项目 `/workspace/gram-repro`；数据 `/workspace/data/msrvtt/{video_test,audio_test}`；权重 `/workspace/models/GRAM_pretrained_5modalities/`；小特征 `/workspace/gram_outputs/`；临时输出 `/workspace/runs/`；环境快照 `repro_outputs/cloudstudio_{nvidia_smi,pip_freeze,df}.*`。
+- 平台约束：Cloud Studio AI 模板 GPU 工作空间为 Tesla T4 16GB（约 15GB 可用，8 核 32GB，仅 fp16）；免费额度/机时规则以控制台为准；任务结束必须停止/关机工作空间；Google Drive 在腾讯云机房通常不可直连，官方权重需本地下载后上传。
+- 仍为未运行状态：Cloud Studio 冒烟/全量/真实特征导出未执行；本地合成自测结果不变（73 checks PASSED）；本次迁移改动待用户确认后提交/推送。

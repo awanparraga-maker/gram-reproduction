@@ -1,6 +1,6 @@
 # Comparability report（可比性报告）
 
-目标：`gram_workbuddy.md` v3（Kaggle 版）的主验收 = MSR-VTT 测试 1,000 条、T-VAS 零样本检索：
+目标：`gram_workbuddy.md` v4（腾讯云 Cloud Studio 版）的主验收 = MSR-VTT 测试 1,000 条、T-VAS 零样本检索：
 - T2V R@1 = 54.8，R@10 = 82.9（论文 Table 1 p.8 / Table 8 p.21）
 - V2T R@1 = 52.9，R@10 = 82.9（论文 Table 1 p.8 / Table 9 p.21）
 - 判定：`|ΔR@1| <= 0.5` 个百分点（R@10 同容差记录为辅助）；未匹配不得写“指标复现成功”。
@@ -10,7 +10,7 @@
 | 项目 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 本地合成数据数学自测（判定 C） | PASSED | 73 checks，见 `local_test_local.log`；仅验证公式/边界/梯度/协议实现，不是论文指标 |
-| 官方冒烟（16 条，判定 A） | NOT RUN | 需 Kaggle + 官方环境 + checkpoint + 数据 |
+| 官方冒烟（16 条，判定 A） | NOT RUN | 需腾讯云 Cloud Studio（GPU 工作空间 T4 16GB）+ 官方环境/兼容 venv + checkpoint + 数据 |
 | 官方全量（1,000 条，判定 B） | NOT EVALUATED | `metric_matched = false`（尚未评估） |
 | 图 3（7 变体 Pearson ρ） | NOT STARTED | 单模型不可算 ρ；需 7 个变体特征（来源见 §C 待确认项） |
 | 图 6（定性示意） | NOT GENERATED | 论文示例素材未公开，仅支持自选 4 段素材示意 |
@@ -19,7 +19,7 @@
 
 | 项目 | 值 | 来源 |
 | :--- | :--- | :--- |
-| 运行平台 | Kaggle Notebooks 免费 GPU（`GPU T4 x2` 2×16GB 或 `GPU P100` 16GB；仅 fp16；约 30 小时/周配额）；项目在 `/kaggle/working/gram-repro` | 本仓库 v3（`SCIENTIFIC_CHANGELOG.md` SC-009） |
+| 运行平台 | 腾讯云 Cloud Studio GPU 工作空间（AI PyTorch 模板；Tesla T4 16GB，约 15GB 可用，8 核 32GB；仅 fp16；免费额度/机时以控制台为准）；项目在 `/workspace/gram-repro` | 本仓库 v4（`SCIENTIFIC_CHANGELOG.md` SC-011） |
 | 官方 commit | `285f44efb1f00090e23ce86284a8b7fb4ff8a008` | 官方仓库 `main`（2024-12-19） |
 | 测试标注 | `descs_ret_test.json`，1,000 条，SHA256 `8326bea2dd95ae8426e32de572d1afc337effb7d4a1bd82255225f867201b276` | 官方仓库 `datasets/annotations/msrvtt/` |
 | 测试配置 | `ret%tvas`、8 帧、单音频、batch 64、`crop_flip`、`video_rawvideo` | `retrieval-msrvtt.json` val 项 |
@@ -40,7 +40,7 @@
 7. **Model Zoo 命名疑似错位**：README `GRAM_pretrained_5modalities` 测试列写 `TVAS`、54.8；`GRAM_pretrained_4modalities` 写 `TVASD`、55.3。按论文 Table 4，54.8 ↔ T-V-A-S（4 个模态），55.3 ↔ 再加 depth（5 个模态）。选型按模态字符串 + 配置 + R@1，不按文件夹名。
 8. **数值保护差异**：见 `SCIENTIFIC_CHANGELOG.md` SC-001（自写损失 clamp vs 官方 abs；评测默认用官方 abs 路径）。
 9. **本地自测容差修订**：见 SC-004（float32 在 θ=1e-3 的量化误差 2.34e-5）。
-10. **配置路径替换**：见 SC-002（仅 6 个路径字段，Kaggle 路径；SHA256 记录在 `configs/gram/README.md`）。
+10. **配置路径替换**：见 SC-002（仅 6 个路径字段，Cloud Studio 路径 `/workspace/...`；SHA256 记录在 `configs/gram/README.md`）。
 11. **冒烟子集仅冒烟**：见 SC-003。
 
 ## D. 本次从官方源码（固定 commit）核实的事实（供代码/笔记本使用，待同步回文档）
@@ -62,7 +62,7 @@
 - `python scripts/extract_feats.py --selftest`：dummy 模型 hook 测试通过（12 样本、4 个特征键、分片合并、dim_ok/norm_ok=True；见 `extract_feats_selftest.log`）。
 - `scripts/eval_offline.py` 用合成 7 变体特征跑通（仅验证脚本链路：metrics.csv / fig3_points.csv / fig3_scatter.png / fig6_sketch.png / LOG.md 均生成；**合成数据，非论文指标**）。
 
-## F. Kaggle 平台适配（2026-12-22）
+## F. Kaggle 平台适配（2026-12-22，已由 §G 取代）
 
 - 主入口为 `notebooks/kaggle_run.ipynb`；配置文件 `configs/gram/retrieval-msrvtt.kaggle.json`（6 个路径字段改 `/kaggle/...`，其余与官方快照一致，SHA256 `fa08eef1…`）与冒烟配置 `configs/gram/smoke/retrieval-msrvtt.smoke16.json`（SHA256 `f282ecbf…`）。
 - 数据：私有 Kaggle Dataset `msrvtt-test` 只读挂载到 `/kaggle/input/msrvtt-test/{video_test,audio_test}`（`<id>.mp4` / `<id>.mp3` 各 1,000）。只读挂载不影响官方 loader（评测只读取）。
@@ -70,3 +70,14 @@
 - 产物：`/kaggle/working/gram_outputs/`（随 notebook 输出保存/下载，上限 20GB）；官方 `--output_dir` 用 `/kaggle/temp/runs/` 不写入输出。
 - 单卡：命令前置 `CUDA_VISIBLE_DEVICES=0`（`GPU T4 x2` 时只占一张 GPU）；`WANDB_MODE=disabled` 保留。
 - 环境：Kaggle 镜像 Python/torch/CUDA 与官方 pin（Python 3.9 / torch 2.0.1 / CUDA 11.7）可能不同；先存 `kaggle_nvidia_smi.txt` / `kaggle_pip_freeze.txt`，不直接覆盖系统包；冒烟/全量仍**未运行**，不改变任何论文指标结论。
+
+## G. 腾讯云 Cloud Studio 平台适配（2026-12-22，当前）
+
+- 起因：Kaggle 触发风控无法继续使用，按用户要求改用腾讯云 Cloud Studio；历史记录见 §F 与 `SCIENTIFIC_CHANGELOG.md` SC-009（保留，不改写）。
+- 主入口为 `notebooks/cloudstudio_run.ipynb`（替代 `notebooks/kaggle_run.ipynb`，已删除）；配置文件 `configs/gram/retrieval-msrvtt.cloudstudio.json`（6 个路径字段改 `/workspace/gram-repro` 与 `/workspace/data/msrvtt`，其余与官方快照逐字段一致，SHA256 `90f06f6f…`）与冒烟配置 `configs/gram/smoke/retrieval-msrvtt.smoke16.json`（SHA256 `01a4d44a…`）。
+- 数据：MSR-VTT 测试集放工作空间 `/workspace/data/msrvtt/{video_test,audio_test}`（`<id>.mp4` / `<id>.mp3` 各 1,000；zip 上传后解压）。
+- 权重：`/workspace/models/GRAM_pretrained_5modalities/`（含 `ckpt/` 与 `log/`）；Google Drive 在腾讯云机房通常无法直连，建议本地/可访问环境下载后上传。
+- 产物：`/workspace/gram_outputs/`（工作空间持久化磁盘，约 8MB/模型，打包 zip 后从 IDE 文件树下载）；官方 `--output_dir` 与临时文件用 `/workspace/runs/`。
+- 单卡：命令前置 `CUDA_VISIBLE_DEVICES=0`；`WANDB_MODE=disabled` 保留。
+- 环境：Cloud Studio AI 模板 Python/torch/CUDA 通常新于官方 pin（Python 3.9 / torch 2.0.1 / CUDA 11.7）；先存 `cloudstudio_nvidia_smi.txt` / `cloudstudio_pip_freeze.txt` / `cloudstudio_df.txt`，不直接覆盖系统包；冒烟/全量仍**未运行**，不改变任何论文指标结论。
+- 计费/额度：免费额度与机时规则以 Cloud Studio 控制台为准（历史活动为每月 1 万分钟，现行可能为资源包/每日额度/后付费）；任务结束必须停止/关机工作空间。

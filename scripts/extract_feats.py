@@ -8,20 +8,20 @@ forward hook to the official GRAM module.  Whenever the official evaluation
 calls `model(batch, task, compute_loss=False)`, the returned `evaluation_dict`
 already contains the 512-d `contra_head`-projected, `F.normalize`-d features
 `feat_t / feat_v / feat_a / feat_s`; the hook only copies them to CPU fp32 and
-writes sharded `.pt` files (incremental saves for Kaggle session timeouts).
+writes sharded `.pt` files (incremental saves for remote workspace session timeouts).
 
-Usage (single GPU on Kaggle: GPU T4 x2 / P100; CUDA_VISIBLE_DEVICES=0 pins one GPU):
-    cd /kaggle/working/gram-repro/third_party/GRAM
+Usage (single GPU in a Tencent Cloud Studio workspace: Tesla T4 16GB; CUDA_VISIBLE_DEVICES=0 pins one GPU):
+    cd /workspace/gram-repro/third_party/GRAM
     CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled python -m torch.distributed.launch \
         --nnodes 1 --node_rank 0 --nproc_per_node 1 --master_port 9834 \
-        /kaggle/working/gram-repro/scripts/extract_feats.py \
-        --official-repo /kaggle/working/gram-repro/third_party/GRAM \
-        --out-dir /kaggle/working/gram_outputs/gram_pretrained_tvas \
+        /workspace/gram-repro/scripts/extract_feats.py \
+        --official-repo /workspace/gram-repro/third_party/GRAM \
+        --out-dir /workspace/gram_outputs/gram_pretrained_tvas \
         --variant-name gram_pretrained_tvas --save-every 8 \
         --expected-samples 1000 \
         --mode testing --pretrain_dir <ckpt-folder> \
-        --config /kaggle/working/gram-repro/configs/gram/retrieval-msrvtt.kaggle.json \
-        --output_dir /kaggle/temp/runs/dump_feats
+        --config /workspace/gram-repro/configs/gram/retrieval-msrvtt.cloudstudio.json \
+        --output_dir /workspace/runs/dump_feats
 
 A hook-only self-test (no official repo needed) is available:
     python scripts/extract_feats.py --selftest
