@@ -56,3 +56,11 @@ python scripts/eval_offline.py --features-dir <tmp>/features --out-dir <tmp>/out
 - README 快速推理示例仍不可用（缺 `utils/utils_for_fast_inference.py` 与示例素材），本次骨架未依赖它。
 - 数据/配置的路径按 `/content/gram-repro`、`/content/data/msrvtt` 约定写入 colab/smoke 配置；路径不同时只改路径字段（见 `configs/gram/README.md`）。
 - 已从官方源码核实的数据细节（字幕字段、8 帧采样、音频 fbank、mp3 过滤、测试缺失静默重采样）记录在 `COMPARABILITY_REPORT.md` §D，供后续同步回 `gram_workbuddy.md`。
+
+## 2026-12-22 运行平台迁移：Google Colab + Drive → Kaggle Notebooks
+
+- 起因：用户要求改用 Kaggle 免费 GPU。
+- 文件变更：删除 `notebooks/colab_extract.ipynb`、`configs/gram/retrieval-msrvtt.colab.json`；新增 `notebooks/kaggle_run.ipynb`（24 单元格，含数据/权重定位与 `CUDA_VISIBLE_DEVICES=0`）、`configs/gram/retrieval-msrvtt.kaggle.json`、`.gitattributes`；更新 smoke 配置、`gram_workbuddy.md`（v3）、`code_artifact.md` 与 `repro_outputs/` 各文档。
+- 路径：项目 `/kaggle/working/gram-repro`；官方仓库 `third_party/GRAM`（固定 commit）；数据只读 Dataset `/kaggle/input/msrvtt-test/{video_test,audio_test}`；权重 `/kaggle/input/gram-pretrained-5modalities/` 或 `/kaggle/temp/models/`；小特征 `/kaggle/working/gram_outputs/`；临时输出 `/kaggle/temp/runs/`。
+- 另修正：Windows `core.autocrlf=true` 导致配置快照在检出时变 CRLF、SHA256 偏离官方；已恢复 LF 并加 `.gitattributes`（`configs/gram/**/*.json -text`），官方快照哈希复核为 `d4ffe6…` / `86e975…` / `7d7ad6…`。
+- 仍为未运行状态：官方冒烟/全量/真实特征导出未执行；本地合成自测结果不变（73 checks PASSED）；本次迁移改动待用户确认后提交/推送。

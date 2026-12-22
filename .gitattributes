@@ -1,0 +1,4 @@
+# Preserve LF byte-for-byte in config snapshots and copies so the documented
+# SHA256 values stay valid on Windows (core.autocrlf=true would otherwise
+# rewrite LF -> CRLF on checkout and change the hashes).
+configs/gram/**/*.json -text

@@ -1,13 +1,13 @@
-# GRAM 轻量复现 — 状态摘要（scaffold 阶段）
+# GRAM 轻量复现 — 状态摘要（scaffold 阶段，Kaggle 版）
 
-日期：2026-12-21 ｜ 依据：`gram_workbuddy.md` v2 ｜ 官方 commit：`285f44efb1f00090e23ce86284a8b7fb4ff8a008`
+日期：2026-12-22 ｜ 依据：`gram_workbuddy.md` v3（运行平台迁移至 Kaggle）｜ 官方 commit：`285f44efb1f00090e23ce86284a8b7fb4ff8a008`
 
 ## 结论状态
 
 | 项目 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | **C. 本地数学自测** | **PASSED** | `python scripts/test_local.py`：73 checks 全通过（合成数据；不是论文指标） |
-| **A. 官方冒烟（16 条）** | **NOT RUN** | 需在 Colab + 官方环境 + checkpoint + MSR-VTT 测试视频/音频上执行 |
+| **A. 官方冒烟（16 条）** | **NOT RUN** | 需在 Kaggle（免费 T4×2/P100）+ 官方环境 + checkpoint + MSR-VTT 测试视频/音频上执行 |
 | **B. 主验收指标（T-VAS 零样本）** | **NOT EVALUATED / 未匹配** | 目标：T2V R@1 54.8、R@10 82.9；V2T R@1 52.9、R@10 82.9；容差 `|ΔR@1| <= 0.5 pp`。**尚未运行官方评测，`metric_matched=false`** |
 | **图 3（7 变体 ρ）** | **NOT STARTED** | 单模型不可算 ρ；需 7 个变体特征；权重来源见 `COMPARABILITY_REPORT.md` §C/D |
 | **图 6（定性示意）** | **NOT GENERATED** | 论文素材未公开，仅支持自选 4 段素材示意 |
@@ -21,9 +21,9 @@
 - `scripts/test_local.py`：§3.3 的 6 类断言 + 附加校验（73 checks）。
 - `scripts/extract_feats.py`：仅做官方 `compute_loss=False` 输出的 forward hook 特征 dump（分片保存 / 合并 `features.pt` + `meta.json` + SHA256）；不重写前向/预处理。含 `--selftest`。
 - `scripts/eval_offline.py`：本地 CPU 复核（`metrics.csv`、`fig3_points.csv`、`fig3_scatter.png`（7 点齐全才画）、`LOG.md`、`eval_status.json`；可选 `--fig6-example` 定性示意、`--official-log`）。
-- `notebooks/colab_extract.ipynb`：Colab 调度：挂载 Drive → 官方仓库固定 commit → 环境快照 → 数据自检 + 16 条冒烟子集 → 官方 `run.py` 冒烟 → 官方全量 1,000 条 → 特征 dump。
-- `configs/gram/`：官方快照（`official_snapshot/`）+ 仅改路径的 `retrieval-msrvtt.colab.json` + 冒烟用 `smoke/retrieval-msrvtt.smoke16.json`；来源与 SHA256 见 `configs/gram/README.md`。
-- `requirements.txt`（官方 pin + 补充 pin）、`.gitignore`、`repro_outputs/` 证据包。
+- `notebooks/kaggle_run.ipynb`：**Kaggle** 调度（24 单元格）：克隆项目/官方仓库固定 commit → 环境快照 → 数据自检 + 16 条冒烟子集 → 定位私有 Dataset 中的 checkpoint → 官方 `run.py` 冒烟 → 官方全量 1,000 条 → 特征 dump（`CUDA_VISIBLE_DEVICES=0 WANDB_MODE=disabled`，产物写 `/kaggle/working/gram_outputs/`）。
+- `configs/gram/`：官方快照（`official_snapshot/`，`.gitattributes` 锁定 LF）+ 仅改路径的 `retrieval-msrvtt.kaggle.json` + 冒烟用 `smoke/retrieval-msrvtt.smoke16.json`；来源与 SHA256 见 `configs/gram/README.md`。
+- `requirements.txt`（官方 pin + 补充 pin）、`.gitignore`、`.gitattributes`、`repro_outputs/` 证据包。
 
 ## 本地验证证据
 
@@ -33,15 +33,15 @@
 
 ## 运行顺序（下一步，见 `COMMANDS.md`）
 
-1. 把本仓库推到 GitHub（需用户确认；当前工作区**尚未初始化 git 仓库**）。
-2. Colab：打开 `notebooks/colab_extract.ipynb` → 准备 `/content/data/msrvtt/{video_test,audio_test}`（1,000 个 `<id>.mp4` 与 `<id>.mp3`）与 `/content/models/GRAM_pretrained_5modalities/` → 运行步骤 6/7/8。
-3. 本地：下载 Drive `gram_outputs/gram_pretrained_tvas/features.pt` 到 `outputs/`，运行 `python scripts/eval_offline.py --features-dir outputs --out-dir outputs --tolerance 0.5`；按 `|ΔR@1| <= 0.5pp` 判定并把结果回填 `status.json`、`LOG.md`、`COMPARABILITY_REPORT.md`。
+1. 提交并推送本次 Kaggle 适配改动到 GitHub（需用户确认；本地仓库已有 `origin`）。
+2. Kaggle：准备两个私有 Dataset（`msrvtt-test` 含 `video_test/*.mp4` + `audio_test/*.mp3` 各 1,000；`gram-pretrained-5modalities` 含 `ckpt/` 与 `log/`），新建 Notebook 并导入 `notebooks/kaggle_run.ipynb`，Settings 选 `GPU T4 x2`（或 `GPU P100`）+ Internet On，依次运行 §1–§8。
+3. 本地：从 Kaggle `Data → Output` 下载 `/kaggle/working/gram_outputs/gram_pretrained_tvas/` 到 `outputs/`，运行 `python scripts/eval_offline.py --features-dir outputs --out-dir outputs --tolerance 0.5`；按 `|ΔR@1| <= 0.5pp` 判定并把结果回填 `status.json`、`LOG.md`、`COMPARABILITY_REPORT.md`。
 4. 图 3 另需 6 个变体权重与特征（见 `COMPARABILITY_REPORT.md` §C/D）；缺失不伪造。
 
 ## 阻塞 / 待用户确认项
 
-1. 数据（MSR-VTT 测试视频/音频）与 checkpoint（官方 Drive 链接见 README/`COMPARABILITY_REPORT.md` §D-7）本地均无，需在 Colab 准备。
-2. Colab 实际 Python/CUDA 可能与 `requirements.txt`（Python 3.9 / torch 2.0.1）不一致；需按 §5.1 建独立环境并记录实际 `pip freeze`（当前未测）。
+1. 数据（MSR-VTT 测试视频/音频）与 checkpoint 需上传为私有 Kaggle Dataset（官方 Drive 链接见 README/`COMPARABILITY_REPORT.md` §D-7）；本地/仓库均未包含。
+2. Kaggle 镜像实际 Python/torch/CUDA 通常高于 `requirements.txt`（Python 3.9 / torch 2.0.1）；需先记录实际 `kaggle_pip_freeze.txt` 再做冒烟，避免覆盖系统包（当前未测）。
 3. 图 3 非 GRAM 变体权重来源（LanguageBind HF、VAST、VALOR）尚未确认/下载；缺则只出部分散点，不宣称 ρ。
-4. 工作区无 `.git`，`git push` 尚未执行（等用户确认后再初始化/推送）。
+4. 本次 Kaggle 迁移改动尚未提交/推送（等用户确认）。
 5. 文档 §3.0/§4.1 的“待核实项”已由官方源码核实并记录在 `COMPARABILITY_REPORT.md` §D；是否同步更新 `gram_workbuddy.md` 待用户确认。
